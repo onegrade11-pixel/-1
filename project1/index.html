@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <title>우리반 칭찬 포인트 보드</title>
+  <style>
+    :root { --ink:#ffffff; --muted:#969696; --yellow:#ffc000; --yellow-dark:#917300; --red:#e05252; --green:#6fca9a; --line:#494949; --surface:#181818; --black:#000000; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-width:320px; color:var(--ink); background:var(--black); font-family:system-ui,-apple-system,"Malgun Gothic",sans-serif; }
+    button,input,select { font:inherit; }
+    button { border:0; cursor:pointer; font-weight:700; transition:background .14s ease,color .14s ease,transform .14s ease; }
+    button:hover { filter:brightness(1.08); } button:active { transform:scale(.98); }
+    button:focus-visible,input:focus-visible,select:focus-visible { outline:2px solid var(--yellow); outline-offset:3px; }
+    .app { width:min(1560px,100%); min-height:100vh; margin:auto; padding:clamp(16px,3vw,48px); }
+    .topbar { display:flex; align-items:center; justify-content:space-between; gap:20px; padding:0 0 24px; border-bottom:1px solid var(--line); }
+    h1 { margin:0; font-size:clamp(1.65rem,3vw,2.65rem); line-height:1.1; letter-spacing:0; }
+    .subtitle { margin:7px 0 0; color:var(--muted); font-weight:600; }
+    .toolbar { display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:10px; }
+    .sort { display:flex; align-items:center; gap:8px; color:var(--ink); font-weight:700; white-space:nowrap; }
+    select,input { border:1px solid var(--line); border-radius:0; background:var(--black); color:var(--ink); padding:11px 12px; }
+    select { min-height:48px; }
+    .settings-button { display:flex; align-items:center; gap:8px; min-height:48px; padding:10px 18px; border-radius:0; color:var(--black); background:var(--yellow); text-transform:uppercase; }
+    .settings-button .gear { font-size:1.3rem; line-height:1; }
+    .board { display:grid; grid-template-columns:repeat(auto-fill,minmax(155px,1fr)); gap:clamp(12px,1.7vw,24px); padding-top:24px; }
+    .student-card { position:relative; min-height:238px; overflow:hidden; display:flex; flex-direction:column; justify-content:space-between; padding:24px; background:var(--surface); border:1px solid var(--line); border-radius:0; box-shadow:none; }
+    .student-card::before { content:""; position:absolute; right:0; top:0; width:34px; height:34px; background:var(--yellow); clip-path:polygon(100% 0,100% 100%,0 0); }
+    .student-name { position:relative; overflow-wrap:anywhere; font-size:clamp(1.05rem,1.7vw,1.35rem); font-weight:900; }
+    .point { position:relative; margin:19px 0 15px; color:var(--yellow); font-size:clamp(3.15rem,7vw,5.25rem); font-weight:900; line-height:.9; letter-spacing:0; }
+    .point small { margin-left:4px; color:var(--muted); font-size:.9rem; font-weight:700; }
+    .point.bump { animation:bump .28s ease; } .point.down { animation:down .28s ease; }
+    @keyframes bump { 50% { transform:scale(1.08); color:#fff; } } @keyframes down { 50% { transform:scale(.9); color:var(--red); } }
+    .point-actions { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .point-actions button { min-height:60px; border-radius:0; box-shadow:none; font-size:1.6rem; }
+    .increase { color:var(--black); background:var(--yellow); } .decrease { color:var(--ink); background:var(--black); border:1px solid var(--ink); }
+    .empty { grid-column:1/-1; margin:0; padding:70px 20px; border:1px solid var(--line); border-radius:0; color:var(--muted); background:var(--surface); text-align:center; font-size:1.1rem; font-weight:700; }
+    .modal-backdrop { position:fixed; inset:0; z-index:10; display:grid; place-items:center; padding:16px; background:#000000e6; }
+    .modal { width:min(780px,100%); max-height:calc(100vh - 32px); overflow:auto; padding:clamp(20px,4vw,40px); border-radius:0; background:var(--surface); border:1px solid var(--line); box-shadow:none; }
+    .modal-header { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:20px; } .modal h2 { margin:0; font-size:1.55rem; }
+    .close-button { width:46px; height:46px; border-radius:0; color:var(--black); background:var(--yellow); font-size:1.7rem; line-height:1; }
+    .form-row { display:grid; grid-template-columns:1fr auto; gap:10px; margin-bottom:9px; }
+    .form-row input { min-width:0; }
+    .primary,.secondary,.danger { min-height:48px; padding:10px 16px; border-radius:0; }
+    .primary { color:var(--black); background:var(--yellow); } .secondary { color:var(--ink); background:var(--black); border:1px solid var(--ink); } .danger { color:#fff; background:var(--red); }
+    .message { min-height:24px; margin:0 0 12px; color:var(--red); font-weight:800; } .message.success { color:var(--green); }
+    .settings-list { display:grid; gap:10px; margin:18px 0 24px; }
+    .student-edit { display:grid; grid-template-columns:minmax(90px,1fr) 110px auto auto; align-items:center; gap:8px; padding:10px; border:1px solid var(--line); border-radius:0; background:var(--black); }
+    .student-edit input { min-width:0; width:100%; padding:9px; } .student-edit button { min-height:42px; padding:8px 12px; border-radius:0; color:var(--black); background:var(--yellow); } .student-edit .delete { color:#fff; background:var(--red); }
+    .section { margin-top:20px; padding-top:20px; border-top:2px solid var(--line); } .section h3 { margin:0 0 12px; font-size:1.08rem; }.backup-actions { display:flex; flex-wrap:wrap; gap:10px; }.hidden { display:none !important; }
+    @media (max-width:560px) { .topbar { align-items:flex-start; flex-direction:column; } .toolbar { justify-content:flex-start; } .student-edit { grid-template-columns:1fr 86px auto; } .student-edit .delete { grid-column:1/-1; } }
+    @media (min-width:768px) { .board { grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); } }
+    @media (min-width:1280px) { .board { grid-template-columns:repeat(auto-fill,minmax(195px,1fr)); } .student-card { min-height:265px; } }
+    @media (prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto !important; animation-duration:.01ms !important; transition-duration:.01ms !important; } }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div><h1>우리반 칭찬 포인트 보드</h1><p class="subtitle">친구의 멋진 모습을 찾아 칭찬 포인트를 나누어 주세요!</p></div>
+      <div class="toolbar"><label class="sort">정렬 <select id="sortSelect" aria-label="학생 정렬"><option value="order">번호순</option><option value="name">이름순</option><option value="points">포인트 높은순</option></select></label><button class="settings-button" id="openSettings"><span class="gear" aria-hidden="true">⚙</span> 설정</button></div>
+    </header>
+    <section class="board" id="board" aria-live="polite"></section>
+  </main>
+
+  <div class="modal-backdrop hidden" id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <section class="modal">
+      <header class="modal-header"><h2 id="settingsTitle">학생 명단 설정</h2><button class="close-button" id="closeSettings" aria-label="설정 닫기">×</button></header>
+      <div class="form-row"><input id="newName" maxlength="30" placeholder="새 학생 이름" aria-label="새 학생 이름"><button class="primary" id="addStudent">학생 추가</button></div>
+      <p class="message" id="message" role="status"></p>
+      <div class="settings-list" id="settingsList"></div>
+      <section class="section"><h3>데이터 관리</h3><div class="backup-actions"><button class="secondary" id="exportData">백업하기 (내보내기)</button><button class="secondary" id="importData">복원하기 (불러오기)</button><input class="hidden" type="file" id="importFile" accept="application/json,.json"><button class="danger" id="resetAll">전체 포인트 초기화</button></div></section>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+      const STORAGE_KEY = 'praisePointBoardData';
+      const $ = (id) => document.getElementById(id);
+      const defaultData = () => ({
+        version: 1,
+        students: [['김하늘', 3], ['이준서', 5], ['박서윤', 2], ['최민재', 0], ['한유진', 4], ['정다은', 1]].map(([name, points], index) => ({ id: `s${index + 1}`, name, points })),
+        settings: { minPointLimit: 0, sortBy: 'order' },
+        lastUpdated: new Date().toISOString()
+      });
+
+      function normalize(raw) {
+        if (!raw || raw.version !== 1 || !Array.isArray(raw.students) || !raw.settings) throw new Error('invalid backup');
+        const ids = new Set(); const names = new Set();
+        const students = raw.students.map((student) => {
+          if (!student || typeof student.id !== 'string' || typeof student.name !== 'string') throw new Error('invalid student');
+          const name = student.name.trim(); const points = Number(student.points);
+          if (!name || !Number.isInteger(points) || points < 0 || ids.has(student.id) || names.has(name)) throw new Error('invalid student');
+          ids.add(student.id); names.add(name);
+          return { id: student.id, name, points };
+        });
+        return { version: 1, students, settings: { minPointLimit: 0, sortBy: ['order', 'name', 'points'].includes(raw.settings.sortBy) ? raw.settings.sortBy : 'order' }, lastUpdated: typeof raw.lastUpdated === 'string' ? raw.lastUpdated : new Date().toISOString() };
+      }
+      function load() { try { const saved = localStorage.getItem(STORAGE_KEY); return saved ? normalize(JSON.parse(saved)) : defaultData(); } catch { return defaultData(); } }
+      let data = load();
+      function save() { data.lastUpdated = new Date().toISOString(); localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+      function showMessage(text = '', isSuccess = false) { const node = $('message'); node.textContent = text; node.classList.toggle('success', isSuccess); }
+      function sortedStudents() { const students = [...data.students]; if (data.settings.sortBy === 'name') students.sort((a, b) => a.name.localeCompare(b.name, 'ko')); if (data.settings.sortBy === 'points') students.sort((a, b) => b.points - a.points || a.name.localeCompare(b.name, 'ko')); return students; }
+
+      function renderBoard() {
+        const board = $('board'); board.replaceChildren();
+        if (!data.students.length) { const empty = document.createElement('p'); empty.className = 'empty'; empty.textContent = '아직 등록된 학생이 없어요. 설정에서 학생을 추가해 주세요.'; board.append(empty); return; }
+        sortedStudents().forEach((student) => {
+          const card = document.createElement('article'); card.className = 'student-card';
+          const name = document.createElement('div'); name.className = 'student-name'; name.textContent = student.name;
+          const point = document.createElement('div'); point.className = 'point'; const number = document.createElement('span'); number.textContent = student.points; const unit = document.createElement('small'); unit.textContent = '점'; point.append(number, unit);
+          const actions = document.createElement('div'); actions.className = 'point-actions';
+          const plus = document.createElement('button'); plus.className = 'increase'; plus.textContent = '+1'; plus.setAttribute('aria-label', `${student.name} 포인트 1점 올리기`);
+          const minus = document.createElement('button'); minus.className = 'decrease'; minus.textContent = '−1'; minus.setAttribute('aria-label', `${student.name} 포인트 1점 내리기`);
+          plus.onclick = () => changePoint(student.id, 1, card); minus.onclick = () => changePoint(student.id, -1, card);
+          actions.append(plus, minus); card.append(name, point, actions); board.append(card);
+        });
+      }
+      function changePoint(id, amount, card) {
+        const student = data.students.find((item) => item.id === id); if (!student) return;
+        const next = Math.max(data.settings.minPointLimit, student.points + amount); if (next === student.points) return;
+        student.points = next; save();
+        const point = card.querySelector('.point'); point.querySelector('span').textContent = next; point.classList.remove('bump', 'down'); void point.offsetWidth; point.classList.add(amount > 0 ? 'bump' : 'down');
+      }
+      function validName(name, excludedId) { if (!name) { showMessage('이름을 입력해 주세요.'); return false; } if (data.students.some((student) => student.id !== excludedId && student.name === name)) { showMessage('같은 이름의 학생이 이미 있어요.'); return false; } return true; }
+
+      function renderSettings() {
+        const list = $('settingsList'); list.replaceChildren();
+        if (!data.students.length) { const notice = document.createElement('p'); notice.textContent = '등록된 학생이 없습니다.'; list.append(notice); return; }
+        data.students.forEach((student) => {
+          const row = document.createElement('div'); row.className = 'student-edit';
+          const name = document.createElement('input'); name.maxLength = 30; name.value = student.name; name.setAttribute('aria-label', '학생 이름');
+          const points = document.createElement('input'); points.type = 'number'; points.min = '0'; points.step = '1'; points.value = student.points; points.setAttribute('aria-label', '포인트');
+          const edit = document.createElement('button'); edit.textContent = '수정'; const remove = document.createElement('button'); remove.className = 'delete'; remove.textContent = '삭제';
+          edit.onclick = () => { const newName = name.value.trim(); const newPoints = Number(points.value); if (!validName(newName, student.id) || !Number.isInteger(newPoints) || newPoints < 0) { if (Number.isInteger(newPoints) && newPoints >= 0) return; showMessage('포인트는 0 이상의 정수로 입력해 주세요.'); return; } student.name = newName; student.points = newPoints; save(); renderBoard(); renderSettings(); showMessage('학생 정보를 수정했어요.', true); };
+          remove.onclick = () => { if (!confirm('정말 이 학생을 삭제하시겠습니까?')) return; data.students = data.students.filter((item) => item.id !== student.id); save(); renderBoard(); renderSettings(); showMessage('학생을 삭제했어요.', true); };
+          row.append(name, points, edit, remove); list.append(row);
+        });
+      }
+      function openSettings() { $('modalBackdrop').classList.remove('hidden'); $('newName').value = ''; showMessage(); renderSettings(); $('newName').focus(); }
+      function closeSettings() { $('modalBackdrop').classList.add('hidden'); }
+      function addStudent() { const name = $('newName').value.trim(); if (!validName(name)) return; data.students.push({ id: `s${Date.now()}${Math.random().toString(36).slice(2, 7)}`, name, points: 0 }); save(); $('newName').value = ''; renderBoard(); renderSettings(); showMessage('학생을 추가했어요.', true); }
+      function exportData() { const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }); const url = URL.createObjectURL(blob); const link = document.createElement('a'); const now = new Date(); const date = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`; link.href = url; link.download = `칭찬포인트보드_백업_${date}.json`; document.body.append(link); link.click(); link.remove(); URL.revokeObjectURL(url); }
+      function importData(file) { if (!file) return; if (!confirm('현재 데이터를 덮어씁니다. 계속하시겠습니까?')) return; const reader = new FileReader(); reader.onload = () => { try { data = normalize(JSON.parse(String(reader.result))); save(); $('sortSelect').value = data.settings.sortBy; renderBoard(); renderSettings(); showMessage('백업 데이터를 복원했어요.', true); } catch { showMessage('올바른 백업 파일이 아닙니다.'); } }; reader.onerror = () => showMessage('파일을 읽을 수 없습니다.'); reader.readAsText(file, 'utf-8'); }
+
+      $('openSettings').onclick = openSettings; $('closeSettings').onclick = closeSettings;
+      $('modalBackdrop').addEventListener('click', (event) => { if (event.target === $('modalBackdrop')) closeSettings(); });
+      $('addStudent').onclick = addStudent; $('newName').addEventListener('keydown', (event) => { if (event.key === 'Enter') addStudent(); });
+      $('sortSelect').value = data.settings.sortBy; $('sortSelect').onchange = (event) => { data.settings.sortBy = event.target.value; save(); renderBoard(); };
+      $('resetAll').onclick = () => { if (!confirm('모든 학생의 포인트를 0점으로 초기화할까요?')) return; data.students.forEach((student) => { student.points = 0; }); save(); renderBoard(); renderSettings(); showMessage('전체 포인트를 초기화했어요.', true); };
+      $('exportData').onclick = exportData; $('importData').onclick = () => $('importFile').click(); $('importFile').onchange = (event) => { const [file] = event.target.files; event.target.value = ''; importData(file); };
+      renderBoard();
+    })();
+  </script>
+</body>
+</html>
